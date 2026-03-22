@@ -1,0 +1,7 @@
+# Example task file for cuminion batch command
+# One task per line. Lines starting with # are ignored.
+# Usage: cuminion batch tasks/example_tasks.txt
+
+Add unit tests for the UserService.getUser method covering null user, inactive user, and permission checks
+Refactor the BookingController to extract flight search logic into a dedicated FlightSearchService
+Add input validation for the TravelerProfile API endpoint to reject invalid phone numbers and email formats

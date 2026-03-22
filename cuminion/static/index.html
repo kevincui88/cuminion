@@ -1,0 +1,2491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cuminion</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-card: #161b22;
+    --bg-hover: #1c2129;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-dim: #7d8590;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --red: #f85149;
+    --yellow: #d29922;
+    --purple: #bc8cff;
+    --cyan: #39d2c0;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-card);
+  }
+  .header h1 { font-size: 20px; font-weight: 600; }
+  .header h1 span { color: var(--cyan); }
+  .header-stats { display: flex; gap: 16px; font-size: 13px; }
+  .stat { display: flex; align-items: center; gap: 4px; }
+  .stat-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .stat-dot.active { background: var(--cyan); }
+  .stat-dot.completed { background: var(--green); }
+  .stat-dot.failed { background: var(--red); }
+  .stat-dot.pending { background: var(--text-dim); }
+
+  /* Layout */
+  .container {
+    display: flex;
+    height: calc(100vh - 57px);
+  }
+
+  /* Left panel - task list */
+  .panel-left {
+    width: 420px;
+    min-width: 420px;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* New task form */
+  .new-task {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .mode-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+  .mode-tab {
+    padding: 4px 12px;
+    font-size: 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    transition: all 0.15s;
+  }
+  .mode-tab:hover { background: var(--bg-hover); color: var(--text); }
+  .mode-tab.active { background: rgba(88,166,255,0.15); color: var(--accent); border-color: var(--accent); }
+  .new-task input[type="text"] {
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+  }
+  .new-task input[type="text"]:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .new-task textarea {
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    resize: vertical;
+    min-height: 60px;
+  }
+  .new-task textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .new-task-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+    gap: 8px;
+  }
+  .btn {
+    padding: 6px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text);
+    transition: background 0.15s;
+  }
+  .btn:hover { background: var(--bg-hover); }
+  .btn-primary {
+    background: var(--green);
+    border-color: var(--green);
+    color: #000;
+  }
+  .btn-primary:hover { opacity: 0.9; background: var(--green); }
+  .btn-danger { color: var(--red); }
+  .btn-danger:hover { background: rgba(248,81,73,0.1); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Task list */
+  .task-list {
+    flex: 1;
+    overflow-y: auto;
+  }
+  .task-list::-webkit-scrollbar { width: 6px; }
+  .task-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .task-item {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .task-item:hover { background: var(--bg-hover); }
+  .task-item.selected { background: var(--bg-hover); border-left: 3px solid var(--accent); }
+
+  .task-item-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .task-id {
+    font-family: 'SF Mono', SFMono-Regular, Consolas, monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .task-status {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 8px;
+    border-radius: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .status-pending { background: rgba(125,133,144,0.2); color: var(--text-dim); }
+  .status-starting, .status-cloning { background: rgba(210,153,34,0.2); color: var(--yellow); }
+  .status-coding { background: rgba(57,210,192,0.15); color: var(--cyan); }
+  .status-completed { background: rgba(63,185,80,0.15); color: var(--green); }
+  .status-failed { background: rgba(248,81,73,0.15); color: var(--red); }
+
+  .task-description {
+    font-size: 13px;
+    color: var(--text);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .task-meta {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 4px;
+    display: flex;
+    gap: 12px;
+  }
+  .task-pr a {
+    color: var(--green);
+    text-decoration: none;
+    font-size: 12px;
+  }
+  .task-pr a:hover { text-decoration: underline; }
+
+  .task-meta .btn-fix-review {
+    font-size: 11px;
+    padding: 1px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--purple);
+    background: transparent;
+    color: var(--purple);
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-left: auto;
+  }
+  .task-meta .btn-fix-review:hover {
+    background: rgba(188,140,255,0.15);
+  }
+
+  /* Child task grouping */
+  .task-children {
+    display: none;
+  }
+  .task-children.expanded {
+    display: block;
+  }
+  .task-children .task-item {
+    padding-left: 36px;
+    background: rgba(22, 27, 34, 0.6);
+    border-left: 2px solid var(--border);
+    margin-left: 16px;
+  }
+  .task-children .task-item:hover {
+    background: var(--bg-hover);
+  }
+  .task-children .task-item.selected {
+    border-left: 3px solid var(--accent);
+  }
+  .task-parent-row {
+    display: flex;
+    align-items: center;
+  }
+  .chevron {
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--text-dim);
+    font-size: 12px;
+    flex-shrink: 0;
+    transition: transform 0.15s;
+    user-select: none;
+    margin-right: 4px;
+  }
+  .chevron.expanded {
+    transform: rotate(90deg);
+  }
+  .child-count {
+    font-size: 11px;
+    padding: 1px 8px;
+    border-radius: 12px;
+    background: rgba(188,140,255,0.15);
+    color: var(--purple);
+    margin-left: auto;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .child-count.has-active {
+    background: rgba(57,210,192,0.15);
+    color: var(--cyan);
+  }
+  .child-count .mini-spinner {
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid rgba(57,210,192,0.3);
+    border-top-color: var(--cyan);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    flex-shrink: 0;
+  }
+
+  /* Right panel - detail + logs */
+  .panel-right {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #detailView {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .detail-header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .detail-title {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .detail-actions { display: flex; gap: 8px; }
+
+  .test-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .test-badge.pass { background: rgba(63,185,80,0.15); color: var(--green); }
+  .test-badge.fail { background: rgba(248,81,73,0.15); color: var(--red); }
+  .test-badge.none { background: rgba(210,153,34,0.15); color: var(--yellow); }
+  .test-badge.pending { background: rgba(125,133,144,0.15); color: var(--text-dim); }
+
+  .detail-info {
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 24px;
+    font-size: 12px;
+    color: var(--text-dim);
+    flex-wrap: wrap;
+  }
+  .detail-info span { display: flex; align-items: center; gap: 4px; }
+  .detail-info .label { color: var(--text-dim); }
+  .detail-info .value { color: var(--text); font-family: 'SF Mono', monospace; }
+
+  /* Phase indicator */
+  .phase-bar {
+    padding: 8px 24px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .phase-bar .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid var(--border);
+    border-top-color: var(--cyan);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Console */
+  .console-container {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+  }
+  .console {
+    height: 100%;
+    overflow-y: auto;
+    padding: 12px 24px;
+    font-family: 'SF Mono', SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-all;
+    background: var(--bg);
+  }
+  .console::-webkit-scrollbar { width: 10px; }
+  .console::-webkit-scrollbar-track { background: var(--bg-card); }
+  .console::-webkit-scrollbar-thumb { background: var(--text-dim); border-radius: 5px; min-height: 40px; }
+  .console::-webkit-scrollbar-thumb:hover { background: var(--text); }
+
+  .console .line-error { color: var(--red); }
+  .console .line-success { color: var(--green); }
+  .console .line-warn { color: var(--yellow); }
+  .console .line-phase { color: var(--cyan); font-weight: 600; }
+  .console .line-dim { color: var(--text-dim); }
+
+  /* Build & Test Results Panel */
+  .build-test-panel {
+    height: 100%;
+    overflow-y: auto;
+    padding: 16px 24px;
+  }
+  .bt-section {
+    margin-bottom: 20px;
+  }
+  .bt-section-header {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .bt-status-icon {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .bt-status-icon.pass { background: rgba(63,185,80,0.2); color: var(--green); }
+  .bt-status-icon.fail { background: rgba(248,81,73,0.2); color: var(--red); }
+  .bt-status-icon.running { background: rgba(57,210,192,0.2); color: var(--cyan); }
+  .bt-status-icon.none { background: rgba(125,133,144,0.2); color: var(--text-dim); }
+  .bt-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-family: 'SF Mono', SFMono-Regular, Consolas, monospace;
+  }
+  .bt-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .bt-card-cmd {
+    color: var(--accent);
+    font-size: 11px;
+    word-break: break-all;
+  }
+  .bt-card-result {
+    font-weight: 600;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .bt-card-result.pass { background: rgba(63,185,80,0.15); color: var(--green); }
+  .bt-card-result.fail { background: rgba(248,81,73,0.15); color: var(--red); }
+  .bt-card-result.running { background: rgba(57,210,192,0.15); color: var(--cyan); }
+  .bt-summary {
+    color: var(--text-dim);
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  .bt-summary .tests-run { color: var(--text); }
+  .bt-summary .tests-fail { color: var(--red); font-weight: 600; }
+  .bt-summary .tests-pass { color: var(--green); }
+  .bt-failure-detail {
+    margin-top: 8px;
+    padding: 8px 12px;
+    background: rgba(248,81,73,0.05);
+    border-left: 3px solid var(--red);
+    border-radius: 0 4px 4px 0;
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  .bt-empty {
+    color: var(--text-dim);
+    font-size: 13px;
+    padding: 40px 0;
+    text-align: center;
+  }
+
+  /* Empty state */
+  .empty-state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--text-dim);
+    font-size: 14px;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .empty-state .icon { font-size: 48px; opacity: 0.3; }
+
+  /* Filter tabs */
+  .filter-tabs {
+    display: flex;
+    padding: 8px 16px;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;          /* Firefox */
+    -ms-overflow-style: none;       /* IE/Edge */
+  }
+  .filter-tabs::-webkit-scrollbar {
+    display: none;                  /* Chrome/Safari */
+  }
+  .filter-tab {
+    padding: 4px 12px;
+    font-size: 12px;
+    border-radius: 16px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    transition: all 0.15s;
+  }
+  .filter-tab:hover { background: var(--bg-hover); color: var(--text); }
+  .filter-tab.active { background: rgba(88,166,255,0.15); color: var(--accent); }
+  .filter-tab .count {
+    font-size: 11px;
+    margin-left: 4px;
+    opacity: 0.7;
+  }
+  .filter-tab .count.has-items {
+    background: var(--green);
+    color: #000;
+    padding: 0 6px;
+    border-radius: 10px;
+    font-weight: 600;
+    opacity: 1;
+  }
+
+  /* Dismiss button */
+  .btn-dismiss {
+    font-size: 11px;
+    padding: 1px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--green);
+    background: transparent;
+    color: var(--green);
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-left: auto;
+  }
+  .btn-dismiss:hover {
+    background: rgba(63,185,80,0.15);
+  }
+
+  /* Header right section */
+  .header-right { display: flex; align-items: center; gap: 16px; }
+  .btn-header {
+    padding: 4px 12px;
+    font-size: 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    transition: all 0.15s;
+  }
+  .btn-header:hover { background: var(--bg-hover); color: var(--text); }
+  .btn-header.active { background: rgba(188,140,255,0.15); color: var(--purple); border-color: var(--purple); }
+
+  /* Prompt editor */
+  .prompt-editor {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .prompt-editor-header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .prompt-editor-header .detail-title { font-size: 14px; font-weight: 600; }
+  .prompt-tabs {
+    display: flex;
+    padding: 8px 24px;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .prompt-tab {
+    padding: 4px 12px;
+    font-size: 12px;
+    border-radius: 16px;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    transition: all 0.15s;
+  }
+  .prompt-tab:hover { background: var(--bg-hover); color: var(--text); }
+  .prompt-tab.active { background: rgba(188,140,255,0.15); color: var(--purple); }
+  .prompt-editor-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 24px;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .prompt-textarea {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    padding: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'SF Mono', SFMono-Regular, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    resize: none;
+    tab-size: 2;
+    overflow-y: auto;
+  }
+  .prompt-textarea:focus { outline: none; border-color: var(--accent); }
+  .prompt-vars {
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .prompt-vars code {
+    background: rgba(88,166,255,0.1);
+    color: var(--accent);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 11px;
+  }
+  .prompt-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  /* Detail view tabs */
+  .detail-tabs {
+    display: flex;
+    padding: 0 24px;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .detail-tab {
+    padding: 8px 16px;
+    font-size: 12px;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .detail-tab:hover { color: var(--text); }
+  .detail-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* Knowledge Base editor */
+  .kb-editor {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .kb-editor-header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .kb-editor-body {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .kb-sidebar {
+    width: 220px;
+    min-width: 220px;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .kb-sidebar-list {
+    flex: 1;
+    overflow-y: auto;
+  }
+  .kb-sidebar-list::-webkit-scrollbar { width: 6px; }
+  .kb-sidebar-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  .kb-entry-item {
+    padding: 8px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: background 0.1s;
+  }
+  .kb-entry-item:hover { background: var(--bg-hover); }
+  .kb-entry-item.selected { background: var(--bg-hover); border-left: 3px solid var(--purple); }
+  .kb-entry-item.disabled { opacity: 0.5; }
+  .kb-entry-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+  }
+  .kb-toggle {
+    width: 32px;
+    height: 18px;
+    border-radius: 9px;
+    border: none;
+    cursor: pointer;
+    position: relative;
+    flex-shrink: 0;
+    margin-left: 8px;
+    transition: background 0.2s;
+  }
+  .kb-toggle.on { background: var(--green); }
+  .kb-toggle.off { background: var(--border); }
+  .kb-toggle::after {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: white;
+    top: 2px;
+    transition: left 0.2s;
+  }
+  .kb-toggle.on::after { left: 16px; }
+  .kb-toggle.off::after { left: 2px; }
+  .kb-sidebar-actions {
+    padding: 8px;
+    border-top: 1px solid var(--border);
+  }
+  .kb-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 24px;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .kb-content-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--purple);
+  }
+  .kb-textarea {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    padding: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'SF Mono', SFMono-Regular, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    resize: none;
+    tab-size: 2;
+    overflow-y: auto;
+  }
+  .kb-textarea:focus { outline: none; border-color: var(--accent); }
+  .kb-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .kb-empty {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-dim);
+    font-size: 13px;
+  }
+
+  /* Prompt viewer (read-only) */
+  .prompt-viewer {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 24px;
+    font-family: 'SF Mono', SFMono-Regular, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+    background: var(--bg);
+    color: var(--text-dim);
+  }
+
+  /* Fix Review Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.visible {
+    display: flex;
+  }
+  .modal {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    width: 480px;
+    max-width: 90vw;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.4);
+  }
+  .modal h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .modal .modal-subtitle {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+  }
+  .modal label {
+    font-size: 12px;
+    color: var(--text-dim);
+    display: block;
+    margin-bottom: 6px;
+  }
+  .modal textarea {
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    resize: vertical;
+    min-height: 80px;
+  }
+  .modal textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Fix Review Modal -->
+<div class="modal-overlay" id="fixReviewModal">
+  <div class="modal">
+    <h3>Fix Review Comments</h3>
+    <div class="modal-subtitle" id="fixReviewModalBranch"></div>
+    <label>Additional instructions (optional)</label>
+    <textarea id="fixReviewModalInstructions" placeholder="e.g. 'Focus on the null-check comments' or 'Also refactor the helper method'"></textarea>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeFixReviewModal()">Cancel</button>
+      <button class="btn btn-primary" id="fixReviewModalSubmit" onclick="submitFixReviewModal()">Launch Fix</button>
+    </div>
+  </div>
+</div>
+
+<div class="header">
+  <h1><span>C</span>minion</h1>
+  <div class="header-right">
+    <div class="header-stats" id="stats"></div>
+    <button class="btn-header" id="promptsBtn" onclick="togglePromptEditor()">Prompts</button>
+    <button class="btn-header" id="knowledgeBtn" onclick="toggleKBEditor()">Knowledge</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="panel-left">
+    <div class="new-task">
+      <div class="mode-tabs" id="modeTabs">
+        <button class="mode-tab active" data-mode="new">New Task</button>
+        <button class="mode-tab" data-mode="fix-review">Fix PR Review</button>
+        <button class="mode-tab" data-mode="ui-test">UI Test</button>
+      </div>
+      <div id="newTaskForm">
+        <textarea id="taskInput" placeholder="Describe the coding task..."></textarea>
+        <div class="new-task-actions">
+          <button class="btn btn-primary" id="launchBtn" onclick="launchTask()">Launch Task</button>
+        </div>
+      </div>
+      <div id="fixReviewForm" style="display:none">
+        <input type="text" id="prNumberInput" placeholder="PR number or branch name (e.g. 1234 or feature/my-branch)" />
+        <textarea id="fixInstructionsInput" placeholder="Additional instructions (optional) — e.g. 'Focus on the null-check comments' or 'Also refactor the helper method'" style="margin-top:8px;min-height:50px"></textarea>
+        <div class="new-task-actions">
+          <button class="btn btn-primary" id="fixBtn" onclick="launchFixReview()">Fix Review Comments</button>
+        </div>
+      </div>
+      <div id="uiTestForm" style="display:none">
+        <textarea id="uiTestInput" placeholder="Describe the test scenario... e.g. 'Navigate to the homepage, verify the login page loads, enter credentials and verify dashboard appears'"></textarea>
+        <input type="text" id="uiTestUrl" placeholder="Target URL (default: stage-app.your-repo.com)" style="margin-top:8px" />
+        <textarea id="uiTestAuthToken" placeholder="Auth cookies (optional) — paste session cookies from DevTools" style="margin-top:8px;min-height:40px;font-family:'SF Mono',monospace;font-size:11px"></textarea>
+        <div style="margin-top:8px;display:flex;align-items:center;gap:8px">
+          <label class="btn" style="cursor:pointer;font-size:11px;padding:4px 10px">
+            Import CSV/JSON
+            <input type="file" id="uiTestFileInput" accept=".csv,.json" style="display:none" onchange="handleTestRailImport(this)" />
+          </label>
+          <span id="uiTestImportStatus" style="font-size:11px;color:var(--text-dim)"></span>
+        </div>
+        <div id="uiTestCasesPreview" style="display:none;margin-top:8px;max-height:120px;overflow-y:auto;font-size:11px;color:var(--text-dim);border:1px solid var(--border);border-radius:6px;padding:8px"></div>
+        <div class="new-task-actions">
+          <button class="btn btn-primary" id="uiTestBtn" onclick="launchUITest()" style="background:var(--cyan);border-color:var(--cyan)">Run UI Test</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="filter-tabs" id="filterTabs">
+      <button class="filter-tab active" data-filter="all">All</button>
+      <button class="filter-tab" data-filter="ui-test">UI Tests</button>
+      <button class="filter-tab" data-filter="review">To Review</button>
+      <button class="filter-tab" data-filter="active">Active</button>
+      <button class="filter-tab" data-filter="completed">Completed</button>
+      <button class="filter-tab" data-filter="failed">Failed</button>
+    </div>
+
+    <div class="task-list" id="taskList"></div>
+  </div>
+
+  <div class="panel-right">
+    <div id="detailView">
+      <div class="empty-state">
+        <div class="icon">&#9881;</div>
+        <div>Select a task or launch a new task</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// State
+let tasks = [];
+let selectedTaskId = null;
+let currentFilter = 'all';
+let autoScroll = true;
+let dismissInFlight = false;
+
+let lastSelectedStatus = null;
+
+// --- API ---
+async function fetchTasks() {
+  if (dismissInFlight) return;
+  try {
+    const res = await fetch('/api/tasks');
+    tasks = await res.json();
+    renderStats();
+    renderTaskList();
+    // Refresh selected task detail — but only re-render if status changed,
+    // otherwise we destroy the live log view and reset phase to "Connecting..."
+    if (selectedTaskId) {
+      const task = tasks.find(t => t.task_id === selectedTaskId);
+      if (task) {
+        if (task.status !== lastSelectedStatus) {
+          lastSelectedStatus = task.status;
+          renderDetail(task);
+        } else {
+          // Just update the status badge and metadata without full re-render
+          updateDetailMeta(task);
+        }
+      }
+    }
+  } catch (e) {
+    console.error('Failed to fetch tasks:', e);
+  }
+}
+
+function updateDetailMeta(task) {
+  // Lightweight update: refresh status badge, PR link, error, timing without
+  // destroying the console/phase bar DOM
+  const statusEl = document.querySelector('.detail-info .task-status');
+  if (statusEl) {
+    statusEl.className = `task-status status-${task.status}`;
+    statusEl.textContent = task.status;
+  }
+  // Update PR link in actions if it appeared
+  if (task.pr_url) {
+    const actions = document.querySelector('.detail-actions');
+    if (actions && !actions.querySelector('a')) {
+      actions.insertAdjacentHTML('beforeend',
+        `<a class="btn" href="${task.pr_url}" target="_blank">View PR</a>`);
+    }
+  }
+}
+
+async function launchTask() {
+  const input = document.getElementById('taskInput');
+  const desc = input.value.trim();
+  if (!desc) return;
+
+  const btn = document.getElementById('launchBtn');
+  btn.disabled = true;
+  btn.textContent = 'Launching...';
+
+  try {
+    const res = await fetch('/api/tasks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ description: desc }),
+    });
+    const task = await res.json();
+    if (res.ok) {
+      input.value = '';
+      selectedTaskId = task.task_id;
+      await fetchTasks();
+    } else {
+      alert(task.error || 'Failed to launch');
+    }
+  } catch (e) {
+    alert('Error: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Launch Task';
+  }
+}
+
+async function launchFixReview() {
+  const input = document.getElementById('prNumberInput');
+  const instrInput = document.getElementById('fixInstructionsInput');
+  const identifier = input.value.trim();
+  if (!identifier) return;
+
+  const btn = document.getElementById('fixBtn');
+  btn.disabled = true;
+  btn.textContent = 'Launching...';
+
+  const payload = { pr_identifier: identifier };
+  const instructions = instrInput.value.trim();
+  if (instructions) payload.instructions = instructions;
+
+  try {
+    const res = await fetch('/api/tasks/fix', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const task = await res.json();
+    if (res.ok) {
+      input.value = '';
+      instrInput.value = '';
+      selectedTaskId = task.task_id;
+      await fetchTasks();
+    } else {
+      alert(task.error || 'Failed to launch');
+    }
+  } catch (e) {
+    alert('Error: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Fix Review Comments';
+  }
+}
+
+let _fixReviewBranch = null;
+
+// Close modal on overlay click or Escape, submit on Cmd+Enter
+document.getElementById('fixReviewModal').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('fixReviewModal')) closeFixReviewModal();
+});
+document.getElementById('fixReviewModalInstructions').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { e.preventDefault(); closeFixReviewModal(); }
+  if (e.key === 'Enter' && e.metaKey) { e.preventDefault(); submitFixReviewModal(); }
+});
+
+function quickFixReview(branchName) {
+  _fixReviewBranch = branchName;
+  document.getElementById('fixReviewModalBranch').textContent = branchName;
+  document.getElementById('fixReviewModalInstructions').value = '';
+  document.getElementById('fixReviewModal').classList.add('visible');
+  document.getElementById('fixReviewModalInstructions').focus();
+}
+
+function closeFixReviewModal() {
+  document.getElementById('fixReviewModal').classList.remove('visible');
+  _fixReviewBranch = null;
+}
+
+async function submitFixReviewModal() {
+  if (!_fixReviewBranch) return;
+  const instructions = document.getElementById('fixReviewModalInstructions').value.trim();
+  const btn = document.getElementById('fixReviewModalSubmit');
+  btn.disabled = true;
+  btn.textContent = 'Launching...';
+
+  try {
+    const res = await fetch('/api/tasks/fix', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pr_identifier: _fixReviewBranch, instructions }),
+    });
+    const task = await res.json();
+    if (res.ok) {
+      closeFixReviewModal();
+      selectedTaskId = task.task_id;
+      const parentId = task.parent_task_id;
+      if (parentId) expandedParents.add(parentId);
+      await fetchTasks();
+    } else {
+      alert(task.error || 'Failed to launch fix-review');
+    }
+  } catch (e) {
+    alert('Error: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Launch Fix';
+  }
+}
+
+async function stopTask(taskId) {
+  if (!confirm('Stop this task?')) return;
+  await fetch(`/api/tasks/${taskId}/stop`, { method: 'POST' });
+  await fetchTasks();
+}
+
+async function cleanupTask(taskId) {
+  await fetch(`/api/tasks/${taskId}/cleanup`, { method: 'POST' });
+  await fetchTasks();
+}
+
+async function dismissTask(taskId) {
+  dismissInFlight = true;
+  try {
+    // Optimistically update local state for instant UI feedback
+    const task = tasks.find(t => t.task_id === taskId);
+    if (task) task.dismissed = 1;
+    renderTaskList();
+    renderStats();
+
+    const res = await fetch(`/api/tasks/${taskId}/dismiss`, { method: 'POST' });
+    if (!res.ok) {
+      console.error('Dismiss failed:', res.status, await res.text());
+      // Revert optimistic update
+      if (task) task.dismissed = 0;
+      renderTaskList();
+      renderStats();
+    }
+  } catch (e) {
+    console.error('Failed to dismiss task:', e);
+  } finally {
+    dismissInFlight = false;
+    await fetchTasks();
+  }
+}
+
+// --- Rendering ---
+function renderStats() {
+  const active = tasks.filter(t => ['starting', 'cloning', 'coding'].includes(t.status)).length;
+  const completed = tasks.filter(t => t.status === 'completed').length;
+  const failed = tasks.filter(t => t.status === 'failed').length;
+  const pending = tasks.filter(t => t.status === 'pending').length;
+
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="stat-dot active"></div> ${active} active</div>
+    <div class="stat"><div class="stat-dot completed"></div> ${completed} completed</div>
+    <div class="stat"><div class="stat-dot failed"></div> ${failed} failed</div>
+    <div class="stat"><div class="stat-dot pending"></div> ${pending} pending</div>
+  `;
+
+  const review = tasks.filter(t => t.status === 'completed' && !t.dismissed).length;
+  const uiTests = tasks.filter(t => t.mode === 'ui-test').length;
+
+  // Update filter counts
+  document.querySelectorAll('.filter-tab').forEach(tab => {
+    const filter = tab.dataset.filter;
+    let count = tasks.length;
+    if (filter === 'active') count = active;
+    else if (filter === 'ui-test') count = uiTests;
+    else if (filter === 'review') count = review;
+    else if (filter === 'completed') count = completed;
+    else if (filter === 'failed') count = failed;
+    const countEl = tab.querySelector('.count');
+    if (countEl) {
+      countEl.textContent = count;
+      countEl.className = (filter === 'review' && count > 0) ? 'count has-items' : 'count';
+    } else {
+      const span = document.createElement('span');
+      span.className = (filter === 'review' && count > 0) ? 'count has-items' : 'count';
+      span.textContent = count;
+      tab.appendChild(span);
+    }
+  });
+}
+
+// Track which parent tasks are expanded
+let expandedParents = new Set();
+
+function renderTaskList() {
+  const list = document.getElementById('taskList');
+  let filtered = tasks;
+
+  if (currentFilter === 'active') {
+    filtered = tasks.filter(t => ['starting', 'cloning', 'coding'].includes(t.status));
+  } else if (currentFilter === 'ui-test') {
+    filtered = tasks.filter(t => t.mode === 'ui-test');
+  } else if (currentFilter === 'review') {
+    filtered = tasks.filter(t => t.status === 'completed' && !t.dismissed);
+  } else if (currentFilter === 'completed') {
+    filtered = tasks.filter(t => t.status === 'completed');
+  } else if (currentFilter === 'failed') {
+    filtered = tasks.filter(t => t.status === 'failed');
+  }
+
+  // Build parent-children map using parent_task_id or branch_name fallback
+  const childrenMap = {};  // parent_task_id -> [child tasks]
+  const childIds = new Set();
+
+  // Index "new" tasks by branch_name for fallback matching
+  const newTaskByBranch = {};
+  for (const task of tasks) {
+    if (task.mode === 'new') {
+      // Keep the earliest "new" task per branch as the canonical parent
+      if (!newTaskByBranch[task.branch_name] ||
+          task.created_at < newTaskByBranch[task.branch_name].created_at) {
+        newTaskByBranch[task.branch_name] = task;
+      }
+    }
+  }
+
+  for (const task of filtered) {
+    // Determine the parent: explicit parent_task_id, or fallback to branch match
+    let parentId = task.parent_task_id;
+    if (!parentId && task.mode === 'fix-review') {
+      const parentTask = newTaskByBranch[task.branch_name];
+      if (parentTask && parentTask.task_id !== task.task_id) {
+        parentId = parentTask.task_id;
+      }
+    }
+
+    if (parentId) {
+      if (!childrenMap[parentId]) childrenMap[parentId] = [];
+      childrenMap[parentId].push(task);
+      childIds.add(task.task_id);
+    }
+  }
+
+  // Top-level tasks: not identified as a child
+  let topLevel = filtered.filter(t => !childIds.has(t.task_id));
+
+  // Also pull in parents from unfiltered tasks if they have visible children
+  // (e.g. parent is "completed" but child is "active" in the active filter)
+  for (const parentId of Object.keys(childrenMap)) {
+    if (!topLevel.find(t => t.task_id === parentId)) {
+      const parentTask = tasks.find(t => t.task_id === parentId);
+      if (parentTask) topLevel.push(parentTask);
+    }
+  }
+
+  // Sort: active first, then by created_at desc
+  topLevel.sort((a, b) => {
+    const order = { coding: 0, cloning: 1, starting: 2, pending: 3, completed: 4, failed: 5 };
+    const diff = (order[a.status] || 9) - (order[b.status] || 9);
+    if (diff !== 0) return diff;
+    return b.created_at.localeCompare(a.created_at);
+  });
+
+  // Sort children by created_at asc (oldest first)
+  for (const pid of Object.keys(childrenMap)) {
+    childrenMap[pid].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  }
+
+  if (topLevel.length === 0) {
+    list.innerHTML = '<div class="empty-state" style="height:200px"><div>No tasks</div></div>';
+    return;
+  }
+
+  const activeStatuses = ['starting', 'cloning', 'coding'];
+
+  list.innerHTML = topLevel.map(task => {
+    const selected = task.task_id === selectedTaskId ? 'selected' : '';
+    const elapsed = getElapsed(task);
+    const children = childrenMap[task.task_id] || [];
+    const hasChildren = children.length > 0;
+    const isExpanded = expandedParents.has(task.task_id);
+
+    // Check if this task or any child is actively running
+    const selfActive = activeStatuses.includes(task.status);
+    const activeChildren = children.filter(c => activeStatuses.includes(c.status));
+    const anyActive = selfActive || activeChildren.length > 0;
+
+    // Build the badge text
+    let badgeHtml = '';
+    if (hasChildren) {
+      const badgeClass = anyActive ? 'child-count has-active' : 'child-count';
+      const spinnerHtml = anyActive ? '<span class="mini-spinner"></span>' : '';
+      let badgeText = `${children.length} fix${children.length > 1 ? 'es' : ''}`;
+      if (activeChildren.length > 0) {
+        badgeText = `${activeChildren.length} running`;
+      }
+      badgeHtml = `<span class="${badgeClass}">${spinnerHtml}${badgeText}</span>`;
+    }
+
+    let html = `
+      <div class="task-item ${selected}" onclick="selectTask('${task.task_id}')">
+        <div class="task-item-header">
+          ${hasChildren ? `<span class="chevron ${isExpanded ? 'expanded' : ''}" onclick="event.stopPropagation(); toggleChildren('${task.task_id}')">&#9654;</span>` : ''}
+          <span class="task-id">${task.task_id}</span>
+          <span class="task-status status-${task.status}">${task.status}</span>
+          ${task.mode === 'fix-review' ? '<span class="task-status" style="background:rgba(188,140,255,0.15);color:var(--purple)">fix-review</span>' : ''}
+          ${task.mode === 'ui-test' ? '<span class="task-status" style="background:rgba(57,210,192,0.15);color:var(--cyan)">ui-test</span>' : ''}
+          ${elapsed ? `<span class="task-id">${elapsed}</span>` : ''}
+          ${badgeHtml}
+        </div>
+        <div class="task-description">${escapeHtml(task.description)}</div>
+        <div class="task-meta">
+          <span>${task.branch_name}</span>
+          ${task.pr_url ? `<span class="task-pr"><a href="${task.pr_url}" target="_blank">View PR</a></span>` : ''}
+          ${task.pr_url ? `<button class="btn-fix-review" onclick="event.stopPropagation(); quickFixReview('${task.branch_name}')">Fix Review</button>` : ''}
+          ${currentFilter === 'review' && !task.dismissed ? `<button class="btn-dismiss" onclick="event.stopPropagation(); dismissTask('${task.task_id}')">&#10003; Dismiss</button>` : ''}
+        </div>
+      </div>
+    `;
+
+    if (hasChildren) {
+      html += `<div class="task-children ${isExpanded ? 'expanded' : ''}" id="children-${task.task_id}">`;
+      html += children.map(child => {
+        const childSelected = child.task_id === selectedTaskId ? 'selected' : '';
+        const childElapsed = getElapsed(child);
+        return `
+          <div class="task-item ${childSelected}" onclick="selectTask('${child.task_id}')">
+            <div class="task-item-header">
+              <span class="task-id">${child.task_id}</span>
+              <span class="task-status status-${child.status}">${child.status}</span>
+              <span class="task-status" style="background:rgba(188,140,255,0.15);color:var(--purple)">fix-review</span>
+              ${childElapsed ? `<span class="task-id">${childElapsed}</span>` : ''}
+            </div>
+            <div class="task-description">${escapeHtml(child.description)}</div>
+            <div class="task-meta">
+              <span>${child.branch_name}</span>
+              ${currentFilter === 'review' && !child.dismissed ? `<button class="btn-dismiss" onclick="event.stopPropagation(); dismissTask('${child.task_id}')">&#10003; Dismiss</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+      html += '</div>';
+    }
+
+    return html;
+  }).join('');
+}
+
+function toggleChildren(parentTaskId) {
+  if (expandedParents.has(parentTaskId)) {
+    expandedParents.delete(parentTaskId);
+  } else {
+    expandedParents.add(parentTaskId);
+  }
+  renderTaskList();
+}
+
+let currentDetailTab = 'logs';
+
+function renderDetail(task) {
+  const isActive = ['starting', 'cloning', 'coding'].includes(task.status);
+  const panel = document.getElementById('detailView');
+
+  panel.innerHTML = `
+    <div class="detail-header">
+      <div class="detail-title">${escapeHtml(task.description.substring(0, 80))}${task.description.length > 80 ? '...' : ''}</div>
+      <div class="detail-actions">
+        ${isActive ? `<button class="btn btn-danger" onclick="stopTask('${task.task_id}')">Stop</button>` : ''}
+        ${task.pr_url ? `<a class="btn" href="${task.pr_url}" target="_blank">View PR</a>` : ''}
+      </div>
+    </div>
+    <div class="detail-info">
+      <span><span class="label">ID:</span> <span class="value">${task.task_id}</span></span>
+      <span><span class="label">Branch:</span> <span class="value">${task.branch_name}</span></span>
+      <span><span class="label">Status:</span> <span class="task-status status-${task.status}">${task.status}</span></span>
+      <span><span class="label">Started:</span> <span class="value">${formatTime(task.started_at)}</span></span>
+      ${task.completed_at ? `<span><span class="label">Finished:</span> <span class="value">${formatTime(task.completed_at)}</span></span>` : ''}
+      ${task.error ? `<span style="color:var(--red)"><span class="label">Error:</span> ${escapeHtml(task.error)}</span>` : ''}
+      <span id="testBadge" class="test-badge pending">Tests: waiting...</span>
+    </div>
+    <div class="detail-tabs" id="detailTabs">
+      <button class="detail-tab ${currentDetailTab === 'logs' ? 'active' : ''}" data-tab="logs">Console</button>
+      ${task.mode === 'ui-test'
+        ? `<button class="detail-tab ${currentDetailTab === 'test-results' ? 'active' : ''}" data-tab="test-results">Test Results</button>`
+        : `<button class="detail-tab ${currentDetailTab === 'build-test' ? 'active' : ''}" data-tab="build-test">Build & Tests</button>`}
+      <button class="detail-tab ${currentDetailTab === 'prompt' ? 'active' : ''}" data-tab="prompt">Task Description</button>
+    </div>
+    ${isActive && currentDetailTab === 'logs' ? '<div class="phase-bar" id="phaseBar"><div class="spinner"></div> <span id="phaseLabel">Connecting...</span></div>' : ''}
+    <div class="console-container">
+      ${currentDetailTab === 'logs' ? '<div class="console" id="console"></div>'
+        : currentDetailTab === 'build-test' ? '<div class="build-test-panel" id="buildTestPanel"><div class="bt-empty">Loading build & test results...</div></div>'
+        : currentDetailTab === 'test-results' ? '<div class="build-test-panel" id="uiTestResultsPanel"><div class="bt-empty">Loading test results...</div></div>'
+        : '<div class="prompt-viewer" id="promptViewer">Loading prompt...</div>'}
+    </div>
+  `;
+
+  document.getElementById('detailTabs').addEventListener('click', (e) => {
+    const tab = e.target.closest('.detail-tab');
+    if (!tab) return;
+    currentDetailTab = tab.dataset.tab;
+    renderDetail(task);
+  });
+
+  if (currentDetailTab === 'logs') {
+    loadLogs(task.task_id, isActive);
+  } else if (currentDetailTab === 'build-test') {
+    loadBuildTestResults(task.task_id, isActive);
+  } else if (currentDetailTab === 'test-results') {
+    loadUITestResults(task.task_id, isActive);
+  } else {
+    const viewer = document.getElementById('promptViewer');
+    if (viewer) viewer.textContent = task.description || '(No description)';
+  }
+}
+
+let logPollTimer = null;
+let lastLogText = '';
+
+function loadLogs(taskId, isActive) {
+  const consoleEl = document.getElementById('console');
+  if (!consoleEl) return;
+
+  // Stop any existing polling
+  stopLogPolling();
+
+  // Track scroll position for auto-scroll
+  consoleEl.addEventListener('scroll', () => {
+    const atBottom = consoleEl.scrollHeight - consoleEl.scrollTop - consoleEl.clientHeight < 50;
+    autoScroll = atBottom;
+  });
+
+  lastLogText = '';
+  autoScroll = true;
+  pollLogs(taskId, isActive);
+}
+
+let uiTestResultsPollTimer = null;
+
+function stopLogPolling() {
+  if (logPollTimer) {
+    clearTimeout(logPollTimer);
+    logPollTimer = null;
+  }
+  stopBTPoll();
+  if (uiTestResultsPollTimer) { clearTimeout(uiTestResultsPollTimer); uiTestResultsPollTimer = null; }
+}
+
+async function pollLogs(taskId, isActive) {
+  const consoleEl = document.getElementById('console');
+  if (!consoleEl) return;
+
+  try {
+    const res = await fetch(`/api/tasks/${taskId}/logs?tail=10000`);
+    if (!res.ok) {
+      consoleEl.textContent = '(Failed to load logs — task may not exist in DB)';
+      return;
+    }
+    const data = await res.json();
+    const logs = data.logs || '';
+
+    // Only update if content actually changed
+    if (logs.length !== lastLogText.length || logs !== lastLogText) {
+      if (logs.startsWith(lastLogText) && lastLogText.length > 0) {
+        // Append only the new part
+        const newContent = logs.slice(lastLogText.length);
+        consoleEl.innerHTML += colorizeLog(newContent);
+      } else {
+        // Full re-render (first load or logs changed unexpectedly)
+        consoleEl.innerHTML = colorizeLog(logs);
+      }
+      // Always scroll to bottom unless user has scrolled up
+      if (autoScroll) consoleEl.scrollTop = consoleEl.scrollHeight;
+      detectPhase(logs);
+      detectTestEvidence(logs);
+      lastLogText = logs;
+    }
+  } catch (e) {
+    console.error('Log poll error:', e);
+  }
+
+  // Schedule next poll if task is still active and console still exists
+  if (isActive && document.getElementById('console')) {
+    logPollTimer = setTimeout(() => pollLogs(taskId, isActive), 1500);
+  }
+}
+
+function detectTestEvidence(text) {
+  // Scan logs for evidence that tests were actually executed
+  const badge = document.getElementById('testBadge');
+  if (!badge) return;
+
+  // Patterns that prove tests were invoked
+  const testRunPatterns = [
+    /mvn\s+test/i,
+    /mvn\s+verify/i,
+    /gradlew?\s+.*test/i,
+    /go\s+test/i,
+    /pytest/i,
+    /npm\s+test/i,
+    /\[Tool:.*Bash\].*mvn\s+test/i,
+    /\[Tool:.*Bash\].*gradle.*test/i,
+  ];
+  // Patterns that prove tests passed
+  const testPassPatterns = [
+    /BUILD SUCCESS/,
+    /BUILD SUCCESSFUL/,
+    /Tests run:\s*\d+.*Failures:\s*0.*Errors:\s*0/,
+    /(\d+)\s+tests?\s+passed/i,
+    /All tests passing/i,
+    /FINAL VERIFICATION PASSED/i,
+    /tests? completed successfully/i,
+    /passed.*\d+\s+tests?/i,
+  ];
+  // Patterns that prove tests failed
+  const testFailPatterns = [
+    /Tests run:\s*\d+.*Failures:\s*[1-9]/,
+    /Tests run:\s*\d+.*Errors:\s*[1-9]/,
+    /BUILD FAILURE/,
+    /FAILED/,
+    /test.*failed/i,
+  ];
+
+  let testsRun = false;
+  let testsPassed = false;
+  let testsFailed = false;
+
+  const lines = text.split('\n');
+  for (const line of lines) {
+    for (const p of testRunPatterns) {
+      if (p.test(line)) { testsRun = true; break; }
+    }
+    for (const p of testPassPatterns) {
+      if (p.test(line)) { testsPassed = true; break; }
+    }
+    for (const p of testFailPatterns) {
+      if (p.test(line)) { testsFailed = true; break; }
+    }
+  }
+
+  if (testsPassed && !testsFailed) {
+    badge.className = 'test-badge pass';
+    badge.textContent = 'Tests: PASSED';
+  } else if (testsFailed) {
+    badge.className = 'test-badge fail';
+    badge.textContent = 'Tests: FAILED';
+  } else if (testsRun) {
+    badge.className = 'test-badge pending';
+    badge.textContent = 'Tests: running...';
+  } else {
+    badge.className = 'test-badge none';
+    badge.textContent = 'Tests: not detected';
+  }
+}
+
+// --- Build & Test Results Tab ---
+let btPollTimer = null;
+let lastBTLogText = '';
+
+function loadBuildTestResults(taskId, isActive) {
+  stopBTPoll();
+  lastBTLogText = '';
+  pollBuildTest(taskId, isActive);
+}
+
+function stopBTPoll() {
+  if (btPollTimer) { clearTimeout(btPollTimer); btPollTimer = null; }
+}
+
+async function pollBuildTest(taskId, isActive) {
+  const panel = document.getElementById('buildTestPanel');
+  if (!panel) return;
+
+  try {
+    const res = await fetch(`/api/tasks/${taskId}/logs?tail=10000`);
+    if (!res.ok) { panel.innerHTML = '<div class="bt-empty">Failed to load logs</div>'; return; }
+    const data = await res.json();
+    const logs = data.logs || '';
+
+    if (logs !== lastBTLogText) {
+      lastBTLogText = logs;
+      const results = parseBuildTestResults(logs);
+      renderBuildTestPanel(panel, results, isActive);
+      detectTestEvidence(logs);
+    }
+  } catch (e) {
+    console.error('Build/test poll error:', e);
+  }
+
+  if (isActive && document.getElementById('buildTestPanel')) {
+    btPollTimer = setTimeout(() => pollBuildTest(taskId, isActive), 2000);
+  }
+}
+
+function parseBuildTestResults(text) {
+  const lines = text.split('\n');
+  const builds = [];
+  const testRuns = [];
+  const failures = [];
+
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+
+    // Detect build commands: mvn clean install -DskipTests / mvn compile / mvn install
+    const buildMatch = line.match(/\[Tool:.*?Bash\]\s*(.*mvn\s+(?:clean\s+)?install\s+-DskipTests.*|.*mvn\s+compile.*)/i)
+                    || line.match(/^\s*(cd\s+.*?&&\s*mvn\s+(?:clean\s+)?install\s+-DskipTests.*|mvn\s+(?:clean\s+)?install\s+-DskipTests.*)/i);
+    if (buildMatch) {
+      const cmd = buildMatch[1] || buildMatch[0];
+      builds.push({ cmd: cmd.trim(), status: 'running', line: i });
+    }
+
+    // Detect test commands: mvn test
+    const testMatch = line.match(/\[Tool:.*?Bash\]\s*(.*mvn\s+test\b.*)/i)
+                   || line.match(/^\s*(cd\s+.*?&&\s*mvn\s+test\b.*|mvn\s+test\b.*)/i);
+    if (testMatch) {
+      const cmd = testMatch[1] || testMatch[0];
+      testRuns.push({ cmd: cmd.trim(), status: 'running', line: i, summary: '', failureDetails: [] });
+    }
+
+    // Detect BUILD SUCCESS / BUILD FAILURE — assign to most recent build or test
+    if (/BUILD SUCCESS/.test(line)) {
+      // Assign to the most recent unresolved item
+      const lastTest = testRuns.length > 0 ? testRuns[testRuns.length - 1] : null;
+      const lastBuild = builds.length > 0 ? builds[builds.length - 1] : null;
+      if (lastTest && lastTest.status === 'running') {
+        lastTest.status = 'pass';
+      } else if (lastBuild && lastBuild.status === 'running') {
+        lastBuild.status = 'pass';
+      }
+    }
+    if (/BUILD FAILURE/.test(line)) {
+      const lastTest = testRuns.length > 0 ? testRuns[testRuns.length - 1] : null;
+      const lastBuild = builds.length > 0 ? builds[builds.length - 1] : null;
+      if (lastTest && lastTest.status === 'running') {
+        lastTest.status = 'fail';
+      } else if (lastBuild && lastBuild.status === 'running') {
+        lastBuild.status = 'fail';
+      }
+    }
+
+    // Detect test summary: Tests run: N, Failures: N, Errors: N, Skipped: N
+    const summaryMatch = line.match(/Tests run:\s*(\d+),?\s*Failures:\s*(\d+),?\s*Errors:\s*(\d+),?\s*Skipped:\s*(\d+)/);
+    if (summaryMatch) {
+      const [, run, fail, err, skip] = summaryMatch;
+      const summaryText = `Tests run: ${run}, Failures: ${fail}, Errors: ${err}, Skipped: ${skip}`;
+      if (testRuns.length > 0) {
+        const lastTest = testRuns[testRuns.length - 1];
+        // Accumulate summaries (can be per-module)
+        lastTest.summary += (lastTest.summary ? '\n' : '') + summaryText;
+        if (parseInt(fail) > 0 || parseInt(err) > 0) {
+          lastTest.status = 'fail';
+        }
+      }
+    }
+
+    // Detect individual test failures: "  <TestClass>.<method>" after "Failed tests:" or "[ERROR] "
+    const failedTestMatch = line.match(/\[ERROR\]\s+(\S+Test\S*)\s*[-–]/)
+                         || line.match(/Failed tests?:\s*(\S+)/)
+                         || line.match(/\[ERROR\]\s+(.*?)\s+Time elapsed.*<<<\s*(FAILURE|ERROR)/);
+    if (failedTestMatch) {
+      const detail = failedTestMatch[1] || line.trim();
+      failures.push(detail);
+      if (testRuns.length > 0) {
+        testRuns[testRuns.length - 1].failureDetails.push(detail);
+      }
+    }
+
+    // Also capture assertion errors and stacktrace snippets near failures
+    const assertMatch = line.match(/(?:expected|Expected|AssertionError|assert).*(?:<.*>|:.*)/i);
+    if (assertMatch && testRuns.length > 0) {
+      const lastTest = testRuns[testRuns.length - 1];
+      if (lastTest.failureDetails.length > 0) {
+        // Append to the last failure detail
+        lastTest.failureDetails[lastTest.failureDetails.length - 1] += '\n' + line.trim();
+      }
+    }
+
+    i++;
+  }
+
+  return { builds, testRuns, failures };
+}
+
+function renderBuildTestPanel(panel, results, isActive) {
+  const { builds, testRuns, failures } = results;
+
+  if (builds.length === 0 && testRuns.length === 0) {
+    panel.innerHTML = `<div class="bt-empty">
+      ${isActive ? 'Waiting for build or test commands...' : 'No build or test commands detected in logs.'}
+    </div>`;
+    return;
+  }
+
+  let html = '';
+
+  // Build section
+  if (builds.length > 0) {
+    html += '<div class="bt-section">';
+    html += '<div class="bt-section-header"><span class="bt-status-icon ' + overallStatus(builds) + '">' + statusChar(overallStatus(builds)) + '</span> Builds</div>';
+    for (const b of builds) {
+      html += `<div class="bt-card">
+        <div class="bt-card-header">
+          <span class="bt-card-cmd">${escapeHtml(b.cmd)}</span>
+          <span class="bt-card-result ${b.status}">${statusLabel(b.status)}</span>
+        </div>
+      </div>`;
+    }
+    html += '</div>';
+  }
+
+  // Test section
+  if (testRuns.length > 0) {
+    html += '<div class="bt-section">';
+    html += '<div class="bt-section-header"><span class="bt-status-icon ' + overallStatus(testRuns) + '">' + statusChar(overallStatus(testRuns)) + '</span> Test Runs</div>';
+    for (const t of testRuns) {
+      html += `<div class="bt-card">
+        <div class="bt-card-header">
+          <span class="bt-card-cmd">${escapeHtml(t.cmd)}</span>
+          <span class="bt-card-result ${t.status}">${statusLabel(t.status)}</span>
+        </div>`;
+      if (t.summary) {
+        html += `<div class="bt-summary">${escapeHtml(t.summary).split('\n').map(s => {
+          return s.replace(/Failures:\s*([1-9]\d*)/, '<span class="tests-fail">Failures: $1</span>')
+                  .replace(/Errors:\s*([1-9]\d*)/, '<span class="tests-fail">Errors: $1</span>')
+                  .replace(/Tests run:\s*(\d+)/, '<span class="tests-run">Tests run: $1</span>')
+                  .replace(/Failures:\s*0/, '<span class="tests-pass">Failures: 0</span>')
+                  .replace(/Errors:\s*0/, '<span class="tests-pass">Errors: 0</span>');
+        }).join('<br>')}</div>`;
+      }
+      if (t.failureDetails.length > 0) {
+        html += `<div class="bt-failure-detail">${escapeHtml(t.failureDetails.join('\n\n'))}</div>`;
+      }
+      html += '</div>';
+    }
+    html += '</div>';
+  }
+
+  // Overall summary
+  const totalBuilds = builds.length;
+  const passedBuilds = builds.filter(b => b.status === 'pass').length;
+  const failedBuilds = builds.filter(b => b.status === 'fail').length;
+  const totalTests = testRuns.length;
+  const passedTests = testRuns.filter(t => t.status === 'pass').length;
+  const failedTests = testRuns.filter(t => t.status === 'fail').length;
+
+  html += `<div class="bt-section" style="border-top:1px solid var(--border);padding-top:16px;margin-top:8px">
+    <div class="bt-section-header" style="color:var(--text-dim);font-size:12px">Summary</div>
+    <div style="font-size:12px;color:var(--text-dim);line-height:2">
+      Builds: <span style="color:${failedBuilds > 0 ? 'var(--red)' : 'var(--green)'}">${passedBuilds}/${totalBuilds} passed</span>
+      &nbsp;&middot;&nbsp;
+      Test runs: <span style="color:${failedTests > 0 ? 'var(--red)' : totalTests > 0 ? 'var(--green)' : 'var(--text-dim)'}">${passedTests}/${totalTests} passed</span>
+      ${failures.length > 0 ? `&nbsp;&middot;&nbsp; <span style="color:var(--red)">${failures.length} failure(s)</span>` : ''}
+    </div>
+  </div>`;
+
+  panel.innerHTML = html;
+}
+
+function overallStatus(items) {
+  if (items.some(i => i.status === 'fail')) return 'fail';
+  if (items.some(i => i.status === 'running')) return 'running';
+  if (items.every(i => i.status === 'pass')) return 'pass';
+  return 'none';
+}
+
+function statusChar(s) {
+  if (s === 'pass') return '\u2713';
+  if (s === 'fail') return '\u2717';
+  if (s === 'running') return '\u25CB';
+  return '-';
+}
+
+function statusLabel(s) {
+  if (s === 'pass') return 'SUCCESS';
+  if (s === 'fail') return 'FAILED';
+  if (s === 'running') return 'RUNNING';
+  return 'UNKNOWN';
+}
+
+function detectPhase(text) {
+  const label = document.getElementById('phaseLabel');
+  if (!label) return;
+
+  const lines = text.split('\n');
+  const phases = [
+    [/TASK COMPLETE/i, 'Done - PR Created'],
+    [/CYCLE 3 COMPLETE/i, 'Cycle 3 Complete - Production Ready'],
+    [/CYCLE 2 COMPLETE/i, 'Cycle 2 Complete - Quality Reviewed'],
+    [/CYCLE 1 COMPLETE/i, 'Cycle 1 Complete - Correctness Reviewed'],
+    [/REFACTOR PHASE COMPLETE/i, 'Refactor Complete'],
+    [/GREEN PHASE COMPLETE/i, 'Green Phase Complete - Tests Passing'],
+    [/RED PHASE COMPLETE/i, 'Red Phase Complete - Tests Written'],
+    [/Cycle 3|Production Readiness/i, 'Judge Cycle 3: Production Readiness'],
+    [/Cycle 2|Quality.*Convention/i, 'Judge Cycle 2: Quality & Conventions'],
+    [/Cycle 1|Correctness Review/i, 'Judge Cycle 1: Correctness'],
+    [/REFACTOR/i, 'Phase 3: Refactoring'],
+    [/PHASE 2|implement/i, 'Phase 2: Implementing'],
+    [/PHASE 1|write.*test|failing test/i, 'Phase 1: Writing Tests'],
+    [/PHASE 0|UNDERSTAND|explor|README/i, 'Phase 0: Exploring Codebase'],
+    [/pre-commit|hook|spotless|formatter/i, 'Fixing Pre-commit Issues'],
+    [/git push|gh pr create/i, 'Phase 4: Creating PR'],
+    [/git commit/i, 'Phase 4: Committing'],
+    [/Cloning|git clone/i, 'Cloning Repository'],
+  ];
+
+  for (let i = lines.length - 1; i >= Math.max(0, lines.length - 100); i--) {
+    for (const [pattern, name] of phases) {
+      if (pattern.test(lines[i])) {
+        label.textContent = name;
+        return;
+      }
+    }
+  }
+}
+
+function colorizeLog(text) {
+  return text.split('\n').map(line => {
+    const escaped = escapeHtml(line);
+    if (/error|exception|failed|failure/i.test(line)) return `<span class="line-error">${escaped}</span>`;
+    if (/COMPLETE|PASS|SUCCESS|pass\b/i.test(line)) return `<span class="line-success">${escaped}</span>`;
+    if (/PHASE \d|CYCLE \d|RED PHASE|GREEN PHASE|REFACTOR PHASE/i.test(line)) return `<span class="line-phase">${escaped}</span>`;
+    if (/warn|skip/i.test(line)) return `<span class="line-warn">${escaped}</span>`;
+    return `<span class="line-dim">${escaped}</span>`;
+  }).join('\n');
+}
+
+function selectTask(taskId) {
+  stopLogPolling();
+  selectedTaskId = taskId;
+  lastSelectedStatus = null; // force full re-render
+  currentDetailTab = 'logs';
+  renderTaskList();
+  const task = tasks.find(t => t.task_id === taskId);
+  if (task) {
+    lastSelectedStatus = task.status;
+    renderDetail(task);
+  }
+}
+
+// --- Helpers ---
+function escapeHtml(s) {
+  const div = document.createElement('div');
+  div.textContent = s;
+  return div.innerHTML;
+}
+
+function formatTime(iso) {
+  if (!iso) return '-';
+  try {
+    const d = new Date(iso);
+    return d.toLocaleTimeString();
+  } catch { return iso; }
+}
+
+function getElapsed(task) {
+  if (!task.started_at) return '';
+  const start = new Date(task.started_at);
+  const end = task.completed_at ? new Date(task.completed_at) : new Date();
+  const secs = Math.floor((end - start) / 1000);
+  if (secs < 60) return `${secs}s`;
+  const mins = Math.floor(secs / 60);
+  if (mins < 60) return `${mins}m`;
+  return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+}
+
+// --- Filter tabs ---
+document.getElementById('filterTabs').addEventListener('click', (e) => {
+  const tab = e.target.closest('.filter-tab');
+  if (!tab) return;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  currentFilter = tab.dataset.filter;
+  renderTaskList();
+});
+
+// --- Mode tabs ---
+document.getElementById('modeTabs').addEventListener('click', (e) => {
+  const tab = e.target.closest('.mode-tab');
+  if (!tab) return;
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  const mode = tab.dataset.mode;
+  document.getElementById('newTaskForm').style.display = mode === 'new' ? '' : 'none';
+  document.getElementById('fixReviewForm').style.display = mode === 'fix-review' ? '' : 'none';
+  document.getElementById('uiTestForm').style.display = mode === 'ui-test' ? '' : 'none';
+});
+
+// --- Keyboard shortcuts ---
+document.getElementById('taskInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.metaKey) {
+    e.preventDefault();
+    launchTask();
+  }
+});
+document.getElementById('prNumberInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    launchFixReview();
+  }
+});
+document.getElementById('uiTestInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.metaKey) {
+    e.preventDefault();
+    launchUITest();
+  }
+});
+
+// --- UI Test ---
+let uiTestImportedCases = [];
+
+async function launchUITest() {
+  const descInput = document.getElementById('uiTestInput');
+  const urlInput = document.getElementById('uiTestUrl');
+  const authInput = document.getElementById('uiTestAuthToken');
+  const desc = descInput.value.trim();
+
+  if (!desc && uiTestImportedCases.length === 0) {
+    alert('Please describe a test scenario or import test cases.');
+    return;
+  }
+
+  const btn = document.getElementById('uiTestBtn');
+  btn.disabled = true;
+  btn.textContent = 'Launching...';
+
+  const payload = {
+    description: desc || `UI test (${uiTestImportedCases.length} imported cases)`,
+    target_url: urlInput.value.trim(),
+    auth_token: authInput.value.trim(),
+    test_source: uiTestImportedCases.length > 0 ? 'testrail_csv' : 'natural_language',
+  };
+  if (uiTestImportedCases.length > 0) {
+    payload.test_cases = uiTestImportedCases;
+  }
+
+  try {
+    const res = await fetch('/api/tasks/ui-test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const task = await res.json();
+    if (res.ok) {
+      descInput.value = '';
+      urlInput.value = '';
+      authInput.value = '';
+      uiTestImportedCases = [];
+      document.getElementById('uiTestCasesPreview').style.display = 'none';
+      document.getElementById('uiTestImportStatus').textContent = '';
+      selectedTaskId = task.task_id;
+      await fetchTasks();
+    } else {
+      alert(task.error || 'Failed to launch UI test');
+    }
+  } catch (e) {
+    alert('Error: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Run UI Test';
+  }
+}
+
+function handleTestRailImport(input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const content = e.target.result;
+    try {
+      if (file.name.endsWith('.json')) {
+        uiTestImportedCases = JSON.parse(content);
+      } else if (file.name.endsWith('.csv')) {
+        uiTestImportedCases = parseTestRailCSV(content);
+      } else {
+        alert('Unsupported file type. Use .csv or .json');
+        return;
+      }
+
+      document.getElementById('uiTestImportStatus').textContent =
+        `${uiTestImportedCases.length} test case(s) imported from ${file.name}`;
+
+      // Render preview
+      const preview = document.getElementById('uiTestCasesPreview');
+      preview.style.display = 'block';
+      preview.innerHTML = uiTestImportedCases.map((tc, i) =>
+        `<div style="margin-bottom:6px"><strong>${i+1}.</strong> ${escapeHtml(tc.title || 'Untitled')}</div>`
+      ).join('');
+    } catch (err) {
+      alert('Failed to parse file: ' + err.message);
+    }
+    input.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function parseTestRailCSV(text) {
+  const lines = text.split('\n');
+  if (lines.length < 2) return [];
+
+  // Parse header
+  const headers = parseCSVLine(lines[0]);
+  const titleIdx = headers.findIndex(h => /title/i.test(h));
+  const stepsIdx = headers.findIndex(h => /steps|description/i.test(h));
+  const expectedIdx = headers.findIndex(h => /expected/i.test(h));
+
+  const cases = [];
+  for (let i = 1; i < lines.length; i++) {
+    if (!lines[i].trim()) continue;
+    const cols = parseCSVLine(lines[i]);
+    const title = titleIdx >= 0 ? cols[titleIdx] || '' : cols[1] || '';
+    let desc = stepsIdx >= 0 ? cols[stepsIdx] || '' : '';
+    if (expectedIdx >= 0 && cols[expectedIdx]) {
+      desc += '\nExpected: ' + cols[expectedIdx];
+    }
+    if (title || desc) {
+      cases.push({ title: title.trim(), description: desc.trim() });
+    }
+  }
+  return cases;
+}
+
+function parseCSVLine(line) {
+  const result = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i+1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === ',' && !inQuotes) {
+      result.push(current);
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  result.push(current);
+  return result;
+}
+
+// --- UI Test Results ---
+let lastUITestLogText = '';
+
+function loadUITestResults(taskId, isActive) {
+  if (uiTestResultsPollTimer) { clearTimeout(uiTestResultsPollTimer); uiTestResultsPollTimer = null; }
+  lastUITestLogText = '';
+  pollUITestResults(taskId, isActive);
+}
+
+async function pollUITestResults(taskId, isActive) {
+  const panel = document.getElementById('uiTestResultsPanel');
+  if (!panel) return;
+
+  try {
+    const res = await fetch(`/api/tasks/${taskId}/logs?tail=10000`);
+    if (!res.ok) { panel.innerHTML = '<div class="bt-empty">Failed to load logs</div>'; return; }
+    const data = await res.json();
+    const logs = data.logs || '';
+
+    if (logs !== lastUITestLogText) {
+      lastUITestLogText = logs;
+      renderUITestResults(panel, logs, isActive);
+    }
+  } catch (e) {
+    console.error('UI test results poll error:', e);
+  }
+
+  if (isActive && document.getElementById('uiTestResultsPanel')) {
+    uiTestResultsPollTimer = setTimeout(() => pollUITestResults(taskId, isActive), 2000);
+  }
+}
+
+function renderUITestResults(panel, logs, isActive) {
+  // Parse the === UI TEST RESULTS === block
+  const startMarker = '=== UI TEST RESULTS ===';
+  const endMarker = '=== END UI TEST RESULTS ===';
+  const startIdx = logs.indexOf(startMarker);
+  const endIdx = logs.indexOf(endMarker);
+
+  if (startIdx === -1) {
+    panel.innerHTML = `<div class="bt-empty">
+      ${isActive ? 'Waiting for test results...' : 'No structured test results found in logs.'}
+    </div>`;
+    return;
+  }
+
+  const resultsBlock = logs.substring(startIdx + startMarker.length, endIdx > startIdx ? endIdx : undefined).trim();
+
+  // Parse markdown table rows
+  const rows = resultsBlock.split('\n').filter(line => line.startsWith('|') && !line.match(/^\|\s*[-]+/));
+  // Skip header row
+  const dataRows = rows.slice(1);
+
+  let html = '<div class="bt-section">';
+  html += '<div class="bt-section-header"><span class="bt-status-icon pass">&check;</span> UI Test Results</div>';
+
+  let passCount = 0;
+  let failCount = 0;
+
+  for (const row of dataRows) {
+    const cols = row.split('|').map(c => c.trim()).filter(c => c);
+    if (cols.length < 3) continue;
+
+    const num = cols[0];
+    const title = cols[1];
+    const status = cols[2];
+    const notes = cols[3] || '';
+
+    const isPassed = /pass/i.test(status);
+    if (isPassed) passCount++; else failCount++;
+
+    html += `<div class="bt-card">
+      <div class="bt-card-header">
+        <span style="font-size:12px;color:var(--text)">${escapeHtml(num)}. ${escapeHtml(title)}</span>
+        <span class="bt-card-result ${isPassed ? 'pass' : 'fail'}">${isPassed ? 'PASS' : 'FAIL'}</span>
+      </div>
+      ${notes ? `<div class="bt-summary">${escapeHtml(notes)}</div>` : ''}
+    </div>`;
+  }
+
+  html += '</div>';
+
+  // Summary
+  const total = passCount + failCount;
+  html += `<div class="bt-section" style="border-top:1px solid var(--border);padding-top:16px;margin-top:8px">
+    <div class="bt-section-header" style="color:var(--text-dim);font-size:12px">Summary</div>
+    <div style="font-size:12px;color:var(--text-dim);line-height:2">
+      Total: ${total}
+      &nbsp;&middot;&nbsp;
+      <span style="color:var(--green)">${passCount} passed</span>
+      &nbsp;&middot;&nbsp;
+      <span style="color:${failCount > 0 ? 'var(--red)' : 'var(--green)'}">${failCount} failed</span>
+    </div>
+  </div>`;
+
+  panel.innerHTML = html;
+}
+
+// --- Prompt Editor ---
+let promptEditorOpen = false;
+let currentPromptName = 'system';
+let promptDefaults = {};
+let promptData = {};
+
+const PROMPT_META = {
+  system: { label: 'Coding Prompt', vars: ['{task_description}', '{branch_name}', '{base_branch}'] },
+  fix_review: { label: 'Fix Review Prompt', vars: ['{pr_number}', '{branch_name}', '{base_branch}'] },
+  validation_retry: { label: 'Validation Retry', vars: ['{validation_issues}'] },
+  ui_test: { label: 'UI Test Prompt', vars: ['{target_url}', '{test_cases}', '{auth_instructions}'] },
+};
+
+function togglePromptEditor() {
+  stopLogPolling();
+  promptEditorOpen = !promptEditorOpen;
+  const btn = document.getElementById('promptsBtn');
+  btn.classList.toggle('active', promptEditorOpen);
+
+  // Close KB editor if open
+  if (promptEditorOpen && kbEditorOpen) {
+    kbEditorOpen = false;
+    document.getElementById('knowledgeBtn').classList.remove('active');
+    selectedKBName = null;
+  }
+
+  if (promptEditorOpen) {
+    selectedTaskId = null;
+    renderTaskList();
+    loadPrompts();
+  } else {
+    document.getElementById('detailView').innerHTML = `
+      <div class="empty-state">
+        <div class="icon">&#9881;</div>
+        <div>Select a task or launch a new task</div>
+      </div>`;
+  }
+}
+
+async function loadPrompts() {
+  try {
+    const res = await fetch('/api/prompts');
+    const list = await res.json();
+    promptData = {};
+    for (const p of list) {
+      promptData[p.name] = p;
+    }
+    // No hardcoded defaults — database is the single source of truth.
+    // Edit prompts directly in the editor below.
+    renderPromptEditor();
+  } catch (e) {
+    console.error('Failed to load prompts:', e);
+  }
+}
+
+function renderPromptEditor() {
+  const panel = document.getElementById('detailView');
+  const meta = PROMPT_META[currentPromptName] || { label: currentPromptName, vars: [] };
+  const template = promptData[currentPromptName]?.template || '';
+  const updatedAt = promptData[currentPromptName]?.updated_at;
+
+  panel.innerHTML = `
+    <div class="prompt-editor">
+      <div class="prompt-editor-header">
+        <div class="detail-title">Prompt Templates</div>
+        <div style="font-size:11px;color:var(--text-dim)">${updatedAt ? 'Last updated: ' + new Date(updatedAt).toLocaleString() : ''}</div>
+      </div>
+      <div class="prompt-tabs" id="promptTabs">
+        ${Object.entries(PROMPT_META).map(([name, m]) =>
+          `<button class="prompt-tab ${name === currentPromptName ? 'active' : ''}" data-prompt="${name}">${m.label}</button>`
+        ).join('')}
+      </div>
+      <div class="prompt-editor-body">
+        <textarea class="prompt-textarea" id="promptTextarea">${escapeHtml(template)}</textarea>
+        <div class="prompt-vars">
+          Template variables: ${meta.vars.map(v => `<code>${v}</code>`).join(' ')}
+        </div>
+        <div class="prompt-actions">
+          <button class="btn btn-primary" id="savePromptBtn" onclick="savePrompt()">Save</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('promptTabs').addEventListener('click', (e) => {
+    const tab = e.target.closest('.prompt-tab');
+    if (!tab) return;
+    currentPromptName = tab.dataset.prompt;
+    renderPromptEditor();
+  });
+}
+
+async function savePrompt() {
+  const textarea = document.getElementById('promptTextarea');
+  if (!textarea) return;
+  try {
+    const res = await fetch(`/api/prompts/${currentPromptName}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ template: textarea.value }),
+    });
+    if (res.ok) {
+      if (promptData[currentPromptName]) {
+        promptData[currentPromptName].template = textarea.value;
+        promptData[currentPromptName].updated_at = new Date().toISOString();
+      }
+      promptDefaults[currentPromptName] = promptDefaults[currentPromptName] || textarea.value;
+      const btn = document.getElementById('savePromptBtn');
+      btn.textContent = 'Saved';
+      setTimeout(() => { btn.textContent = 'Save'; }, 1500);
+    }
+  } catch (e) {
+    console.error('Failed to save prompt:', e);
+  }
+}
+
+async function resetPrompt() {
+  const defaultTemplate = promptDefaults[currentPromptName];
+  if (!defaultTemplate) return;
+  try {
+    const res = await fetch(`/api/prompts/${currentPromptName}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ template: defaultTemplate }),
+    });
+    if (res.ok) {
+      if (promptData[currentPromptName]) {
+        promptData[currentPromptName].template = defaultTemplate;
+      }
+      renderPromptEditor();
+    }
+  } catch (e) {
+    console.error('Failed to reset prompt:', e);
+  }
+}
+
+// --- Knowledge Base Editor ---
+let kbEditorOpen = false;
+let kbEntries = [];
+let selectedKBName = null;
+
+function toggleKBEditor() {
+  kbEditorOpen = !kbEditorOpen;
+  const btn = document.getElementById('knowledgeBtn');
+  btn.classList.toggle('active', kbEditorOpen);
+
+  // Close prompt editor if open
+  if (kbEditorOpen && promptEditorOpen) {
+    promptEditorOpen = false;
+    document.getElementById('promptsBtn').classList.remove('active');
+  }
+
+  if (kbEditorOpen) {
+    selectedTaskId = null;
+    renderTaskList();
+    loadKBEntries();
+  } else {
+    selectedKBName = null;
+    document.getElementById('detailView').innerHTML = `
+      <div class="empty-state">
+        <div class="icon">&#9881;</div>
+        <div>Select a task or launch a new task</div>
+      </div>`;
+  }
+}
+
+async function loadKBEntries() {
+  try {
+    const res = await fetch('/api/knowledge');
+    kbEntries = await res.json();
+    if (!selectedKBName && kbEntries.length > 0) {
+      selectedKBName = kbEntries[0].name;
+    }
+    renderKBEditor();
+  } catch (e) {
+    console.error('Failed to load knowledge entries:', e);
+  }
+}
+
+function renderKBEditor() {
+  const panel = document.getElementById('detailView');
+  const selectedEntry = kbEntries.find(e => e.name === selectedKBName);
+
+  panel.innerHTML = `
+    <div class="kb-editor">
+      <div class="kb-editor-header">
+        <div class="detail-title">Knowledge Base</div>
+        <div style="font-size:11px;color:var(--text-dim)">Scope entries to All, Coding only, or UI Test only</div>
+      </div>
+      <div class="kb-editor-body">
+        <div class="kb-sidebar">
+          <div class="kb-sidebar-list" id="kbSidebarList">
+            ${kbEntries.map(entry => {
+              const modeLabel = entry.mode === 'ui-test' ? 'UI' : entry.mode === 'coding' ? 'Code' : 'All';
+              const modeColor = entry.mode === 'ui-test' ? 'var(--cyan)' : entry.mode === 'coding' ? 'var(--accent)' : 'var(--text-dim)';
+              return `
+              <div class="kb-entry-item ${entry.name === selectedKBName ? 'selected' : ''} ${!entry.enabled ? 'disabled' : ''}"
+                   onclick="selectKBEntry('${escapeHtml(entry.name).replace(/'/g, "\\'")}')">
+                <span class="kb-entry-name">${escapeHtml(entry.name)}</span>
+                <span style="font-size:9px;padding:1px 5px;border-radius:3px;border:1px solid ${modeColor};color:${modeColor};white-space:nowrap;margin:0 4px">${modeLabel}</span>
+                <button class="kb-toggle ${entry.enabled ? 'on' : 'off'}"
+                        onclick="event.stopPropagation(); toggleKBEntry('${escapeHtml(entry.name).replace(/'/g, "\\'")}', ${!entry.enabled})"
+                        title="${entry.enabled ? 'Disable' : 'Enable'}"></button>
+              </div>
+            `}).join('')}
+          </div>
+          <div class="kb-sidebar-actions">
+            <button class="btn" style="width:100%;font-size:12px" onclick="addKBEntry()">+ Add Entry</button>
+          </div>
+        </div>
+        ${selectedEntry ? `
+          <div class="kb-content">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+              <div class="kb-content-title">${escapeHtml(selectedEntry.name)}</div>
+              <select id="kbModeSelect" style="padding:3px 8px;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text)">
+                <option value="all" ${(selectedEntry.mode || 'all') === 'all' ? 'selected' : ''}>All modes</option>
+                <option value="coding" ${selectedEntry.mode === 'coding' ? 'selected' : ''}>Coding only</option>
+                <option value="ui-test" ${selectedEntry.mode === 'ui-test' ? 'selected' : ''}>UI Test only</option>
+              </select>
+            </div>
+            <textarea class="kb-textarea" id="kbTextarea">${escapeHtml(selectedEntry.content)}</textarea>
+            <div class="kb-actions">
+              <button class="btn btn-danger" onclick="deleteKBEntry('${escapeHtml(selectedEntry.name).replace(/'/g, "\\'")}')">Delete</button>
+              <button class="btn btn-primary" id="saveKBBtn" onclick="saveKBEntry()">Save</button>
+            </div>
+          </div>
+        ` : `
+          <div class="kb-empty">Select an entry or add a new one</div>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+function selectKBEntry(name) {
+  selectedKBName = name;
+  renderKBEditor();
+}
+
+async function toggleKBEntry(name, enabled) {
+  try {
+    await fetch(`/api/knowledge/${encodeURIComponent(name)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled }),
+    });
+    await loadKBEntries();
+  } catch (e) {
+    console.error('Failed to toggle entry:', e);
+  }
+}
+
+async function saveKBEntry() {
+  const textarea = document.getElementById('kbTextarea');
+  const modeSelect = document.getElementById('kbModeSelect');
+  if (!textarea || !selectedKBName) return;
+  const mode = modeSelect ? modeSelect.value : 'all';
+  try {
+    const res = await fetch(`/api/knowledge/${encodeURIComponent(selectedKBName)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: textarea.value, mode }),
+    });
+    if (res.ok) {
+      const entry = kbEntries.find(e => e.name === selectedKBName);
+      if (entry) { entry.content = textarea.value; entry.mode = mode; }
+      const btn = document.getElementById('saveKBBtn');
+      btn.textContent = 'Saved';
+      setTimeout(() => { btn.textContent = 'Save'; }, 1500);
+      renderKBEditor();
+    }
+  } catch (e) {
+    console.error('Failed to save KB entry:', e);
+  }
+}
+
+async function addKBEntry() {
+  const name = prompt('Entry name:');
+  if (!name || !name.trim()) return;
+  try {
+    const res = await fetch('/api/knowledge', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: name.trim(), content: '' }),
+    });
+    if (res.ok) {
+      selectedKBName = name.trim();
+      await loadKBEntries();
+    } else {
+      const data = await res.json();
+      alert(data.error || 'Failed to create entry');
+    }
+  } catch (e) {
+    console.error('Failed to add KB entry:', e);
+  }
+}
+
+async function deleteKBEntry(name) {
+  if (!confirm(`Delete "${name}"?`)) return;
+  try {
+    await fetch(`/api/knowledge/${encodeURIComponent(name)}`, { method: 'DELETE' });
+    if (selectedKBName === name) {
+      selectedKBName = null;
+    }
+    await loadKBEntries();
+  } catch (e) {
+    console.error('Failed to delete KB entry:', e);
+  }
+}
+
+// Override selectTask to close prompt editor and KB editor
+const _origSelectTask = selectTask;
+selectTask = function(taskId) {
+  if (promptEditorOpen) {
+    promptEditorOpen = false;
+    document.getElementById('promptsBtn').classList.remove('active');
+  }
+  if (kbEditorOpen) {
+    kbEditorOpen = false;
+    document.getElementById('knowledgeBtn').classList.remove('active');
+    selectedKBName = null;
+  }
+  _origSelectTask(taskId);
+};
+
+// --- Polling ---
+fetchTasks();
+setInterval(fetchTasks, 5000);
+</script>
+</body>
+</html>

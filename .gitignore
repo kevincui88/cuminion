@@ -1,0 +1,14 @@
+.env
+tasks/*.json
+tasks/*.prompt
+tasks/*.retry_prompt
+tasks/*.mcp.json
+logs/
+__pycache__/
+*.egg-info/
+dist/
+build/
+.venv/
+*.db
+.idea/
+.claude/
